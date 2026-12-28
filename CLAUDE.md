@@ -13,6 +13,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 활성화된 콘텐츠는 `X-API-Key` 인증 기반 공개 REST API(`/api/v1/*`)로 노출되고, 외부의 일반 홈페이지가 이를 호출해 화면에 표시한다.
 - 새 기능을 만들 때는 이 정의를 기준으로 판단한다: 관리자 화면 기능인가, 공개 API 기능인가에 따라 인증·클라이언트·RLS 취급이 달라진다.
 
+## 저장소 역할 분담 (절대 규칙)
+
+| 저장소 | 역할 | Supabase |
+|---|---|---|
+| **stelion_seokman.cms.api** (이 저장소) | Supabase에 접근하는 **유일한** 곳. DB 조회·쓰기·Storage·RLS·마이그레이션, 관리자 화면, 프론트가 호출할 API | 접근한다 |
+| `../stelion_seokman` | 사용자 화면(프론트엔드)만. 공개 프로필, 공개 폼 `/f/[slug]`, 클라이언트용 폼 빌더 화면 | **접근하지 않는다** |
+
+- 프론트(`stelion_seokman`)가 필요로 하는 데이터는 전부 이 저장소의 HTTP API로 제공한다. 프론트에서 Supabase를 직접 부르는 방식으로 해결하지 않는다 — 필요한 엔드포인트가 없으면 여기서 만든다.
+- 프론트는 이 API를 **자기 서버 쪽**(Route Handler·Server Component)에서 `X-API-Key`를 붙여 호출한다. 그래서 이 저장소의 API는 브라우저 직접 호출을 전제로 설계하지 않는다(키를 브라우저에 두지 않음).
+- 기존 `/api/v1/[resource]`는 GET 전용 동적 핸들러다. 폼 저장·응답 제출처럼 **쓰기**가 필요한 프론트 기능은 이 동적 핸들러에 끼워 넣지 말고 리소스 전용 라우트를 따로 만든다(예: `src/app/api/v1/forms/...`). 쿼리는 아래 "데이터 접근 규칙"대로 `src/libs/supabase/queries/`에 둔다.
+- Supabase 키(anon/publishable, service_role/secret)는 이 저장소의 `.env.local`에만 둔다. 프론트 저장소에는 넣지 않는다.
+- 스키마·RLS·마이그레이션은 모두 이 저장소의 `supabase/migrations/`에서 관리한다(프론트 전용 테이블 포함, 예: `003_stelion_forms.sql`).
+
 이 저장소는 `GOSPELFIX/service/statkit.cms.api`를 git 기록 없이 복사해 시작했다. DB 테이블 접두사 `statkit_`은 코드·마이그레이션과 함께 그대로 유지되어 있으며, `.mcp.json`의 Supabase `project_ref`도 아직 statkit과 같은 프로젝트를 가리킨다.
 
 ## 명령어
