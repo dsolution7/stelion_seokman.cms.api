@@ -14,6 +14,7 @@ export function registerHealthPaths(reg: OpenAPIRegistry) {
   reg.registerPath({
     method: 'get',
     path: '/api/v1/health',
+    tags: ['Health'],
     summary: 'Health Check',
     description: 'API 서버 상태를 확인합니다.',
     security: [{ ApiKeyAuth: [] }],

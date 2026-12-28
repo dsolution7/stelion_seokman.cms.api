@@ -41,6 +41,12 @@ export async function buildDynamicOpenApiSpec(baseUrl = 'http://localhost:3001')
       version: '1.0.0',
       description: 'stelion_seokman 관리자 CMS의 REST API 문서입니다.',
     },
+    tags: [
+      { name: 'Health', description: '서버 상태' },
+      { name: 'Forms', description: '폼 빌더: 폼 구성, 공개 조회, 응답 제출·관리' },
+      { name: 'Blog', description: '발행된 블로그 포스트' },
+      { name: 'Users', description: '유저' },
+    ],
     servers: [
       { url: baseUrl, description: 'API Server' },
     ],

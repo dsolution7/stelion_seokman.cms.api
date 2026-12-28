@@ -31,6 +31,7 @@ export function registerUserPaths(reg: OpenAPIRegistry) {
   reg.registerPath({
     method: 'get',
     path: '/api/v1/users',
+    tags: ['Users'],
     summary: '유저 목록 조회',
     description: '전체 유저(profiles) 목록을 페이지네이션으로 반환합니다. X-API-Key 인증이 필요한 어드민 전용 엔드포인트입니다.',
     security: [{ ApiKeyAuth: [] }],
@@ -49,6 +50,7 @@ export function registerUserPaths(reg: OpenAPIRegistry) {
   reg.registerPath({
     method: 'get',
     path: '/api/v1/users/{id}',
+    tags: ['Users'],
     summary: '유저 단건 조회',
     description: 'UUID로 유저 상세를 반환합니다.',
     security: [{ ApiKeyAuth: [] }],

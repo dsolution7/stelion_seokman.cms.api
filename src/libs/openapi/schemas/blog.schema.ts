@@ -35,6 +35,7 @@ export function registerBlogPaths(reg: OpenAPIRegistry) {
   reg.registerPath({
     method: 'get',
     path: '/api/v1/blog',
+    tags: ['Blog'],
     summary: '발행된 블로그 포스트 목록 조회',
     description: '발행(published) 상태인 포스트를 페이지네이션으로 반환합니다.',
     security: [{ ApiKeyAuth: [] }],
@@ -59,6 +60,7 @@ export function registerBlogPaths(reg: OpenAPIRegistry) {
   reg.registerPath({
     method: 'get',
     path: '/api/v1/blog/{slug}',
+    tags: ['Blog'],
     summary: '블로그 포스트 단건 조회',
     description: 'slug로 발행된 포스트 상세를 반환합니다.',
     security: [{ ApiKeyAuth: [] }],
