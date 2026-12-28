@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { GripVertical, MoreVertical, Trash2 } from 'lucide-react';
+import { useState, useRef, useTransition } from 'react';
+import { GripVertical, MoreVertical, Trash2, ShieldCheck, User } from 'lucide-react';
+import { updateUserRoleAction } from './actions';
 
 type UserRow = {
   id: string;
@@ -12,6 +13,21 @@ type UserRow = {
 
 export default function UsersTable({ users }: { users: UserRow[] }) {
   const [items, setItems] = useState(users);
+  const [isPending, startTransition] = useTransition();
+
+  const handleRoleChange = (id: string, role: UserRow['role']) => {
+    const prevRole = items.find((u) => u.id === id)?.role;
+    if (isPending || !prevRole) return;
+    setMenuOpenId(null);
+    setItems((cur) => cur.map((u) => (u.id === id ? { ...u, role } : u)));
+    startTransition(async () => {
+      try {
+        await updateUserRoleAction(id, role === '관리자' ? 'admin' : 'user');
+      } catch {
+        setItems((cur) => cur.map((u) => (u.id === id ? { ...u, role: prevRole } : u)));
+      }
+    });
+  };
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const rowRefMap = useRef<Map<string, HTMLElement>>(new Map());
@@ -85,7 +101,7 @@ export default function UsersTable({ users }: { users: UserRow[] }) {
                 </span>
               </div>
               <p className="text-xs text-gray-400 dark:text-gray-500 truncate">
-                {user.id}...&nbsp;&nbsp;{user.joinedAt} 가입
+                {user.id.slice(0, 8)}...&nbsp;&nbsp;{user.joinedAt} 가입
               </p>
             </div>
 
@@ -100,6 +116,13 @@ export default function UsersTable({ users }: { users: UserRow[] }) {
               </button>
               {menuOpenId === user.id && (
                 <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-lg py-1 min-w-[100px] z-50">
+                  <button
+                    onClick={() => handleRoleChange(user.id, user.role === '관리자' ? '일반' : '관리자')}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 w-full text-left whitespace-nowrap"
+                  >
+                    {user.role === '관리자' ? <User size={14} /> : <ShieldCheck size={14} />}
+                    {user.role === '관리자' ? '일반으로 변경' : '관리자로 변경'}
+                  </button>
                   <button className="flex items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-gray-700 w-full text-left">
                     <Trash2 size={14} />
                     삭제
