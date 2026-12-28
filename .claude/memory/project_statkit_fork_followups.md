@@ -17,6 +17,8 @@ metadata:
 
 `.claude/memory/`(체크인된 폴더)는 statkit에서 통째로 넘어온 것이다. `project_recoil_removed`·`project_vercel_skills_advisor`·`feedback_verify_dependency_versions`는 statkit에서 있었던 일을 적은 기록이라 일부러 이름을 바꾸지 않았다. 이 세션의 auto memory(이 폴더)는 그와 별개다.
 
+DB 분리 결정은 이제 `003_stelion_forms.sql` 실행의 선행 조건이다(003은 전용 프로젝트를 전제) → [[project-003-forms-migration]].
+
 **Why:** 복사로 시작한 저장소라 "statkit"이라는 글자가 남아 있어도 잔재인지 의도인지 코드만 봐서는 구분되지 않는다. 접두사와 DB 공유는 의도적으로 유지 중이다.
 
 **How to apply:** `statkit_` 테이블명이나 공유 Supabase를 "버그"로 고치려 하지 말고, 바꾸려면 먼저 사용자 결정을 받는다. 결정이 나면 코드·migration·CLAUDE.md·에이전트 문서를 한 번에 바꾸고 이 메모리를 갱신한다. [[user-gospelfix-dev]]

@@ -9,6 +9,8 @@ originSessionId: 99b10be6-3c7d-44b2-a7e1-949699fac39c
 **Why:** 콘텐츠 유형마다 route.ts를 수동 추가하는 대신, DB 행 하나로 API 노출을 제어하기 위해 도입.
 **How to apply:** 새 콘텐츠 유형에 API가 필요하면 코드 변경 없이 `content_api_configs` 테이블에 행만 INSERT.
 
+> **정정(2026-12-28)**: 아래 표의 테이블명(`news`·`products` 등)은 002 이전 기준이다. 현재 매핑은 [[supabase-schema]]를 본다. 또 동적 핸들러의 읽기는 anon이 아니라 service_role(`createAdminClient`)이다 — 같은 파일의 주의점 참고.
+
 ## 핵심 파일 구조
 
 ```
