@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const ADMIN_PATHS = ['/users', '/orders', '/quotes', '/blog', '/products', '/portfolio', '/profile', '/settings'];
+const ADMIN_PATHS = ['/users', '/blog', '/profile', '/settings'];
 
 function isPublicApiPath(pathname: string): boolean {
   return pathname.startsWith('/api/v1/') || pathname === '/api/openapi.json';
@@ -18,7 +18,7 @@ export function middleware(request: NextRequest) {
       status: 204,
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, X-API-Key, Accept',
         'Access-Control-Max-Age': '86400',
       },
@@ -78,11 +78,7 @@ export const config = {
     '/api/openapi.json',
     '/api-docs/:path*',
     '/users/:path*',
-    '/orders/:path*',
-    '/quotes/:path*',
     '/blog/:path*',
-    '/products/:path*',
-    '/portfolio/:path*',
     '/profile/:path*',
     '/settings/:path*',
   ],

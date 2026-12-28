@@ -7,10 +7,6 @@ import type { ContentApiConfig } from '@/libs/supabase/queries/content-api-confi
 
 const SLUG_META: Record<string, { label: string; page: string }> = {
   blog:      { label: '블로그 API',      page: '/blog'      },
-  products:  { label: '상품 API',        page: '/products'  },
-  portfolio: { label: '포트폴리오 API',  page: '/portfolio' },
-  orders:    { label: '주문 API',        page: '/orders'    },
-  quotes:    { label: '견적 신청 API',   page: '/quotes'    },
   users:     { label: '유저 API',        page: '/users'     },
 };
 

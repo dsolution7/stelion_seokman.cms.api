@@ -1,7 +1,9 @@
 -- ============================================================
 -- stelion — 폼 빌더 (구글폼형) 스키마
 -- 작성일: 2026-12-28
--- 전제: 001 → 002 실행 완료된 스텔리온 전용 Supabase 프로젝트
+-- 전제: 001 → 002 → 004 실행 완료된 스텔리온 전용 Supabase 프로젝트
+--       (004가 orders·quote_submissions·products·portfolios를 삭제하므로,
+--        이 파일은 해당 테이블 정책을 만들지 않는다. 004를 먼저 실행한 상태 기준)
 -- 실행 순서: is_admin → profiles 권한 보정 → 기존 authenticated 전체허용 정책 축소
 --           → stelion_forms → stelion_form_responses → submit RPC → Storage
 --
@@ -11,7 +13,9 @@
 --   - 멱등하지 않음: 재실행 시 trigger/policy 중복 오류. 트랜잭션 미적용
 --   - 실행 직후 첫 관리자 수동 승격 필요:
 --     update public.profiles set role = 'admin' where email = '<관리자 이메일>';
---   - 실행 전 보완 권장: submit RPC 입력 검증(NULL·크기), 스팸/rate limit, 익명 업로드 남용 방지
+--   - 실행 후 확인: select grantee from information_schema.routine_privileges
+--     where routine_name = 'submit_form_response';  → service_role만 나와야 한다
+--   - 후속 과제: 스팸/rate limit
 -- ============================================================
 
 
@@ -70,24 +74,11 @@ create policy "Users can insert own profile"
 --    클라이언트 계정이 게시글·상품을 수정하지 못하게 하는 목적.
 -- ------------------------------------------------------------
 
-drop policy if exists "admin can manage news" on public.news;
-create policy "admin can manage news"
-  on public.news for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
-
-drop policy if exists "admin can manage portfolios" on public.portfolios;
-create policy "admin can manage portfolios"
-  on public.portfolios for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+-- (news / portfolios / statkit_products 정책은 004에서 해당 테이블을 삭제했으므로 제외)
 
 drop policy if exists "statkit_posts_admin_all" on public.statkit_posts;
 create policy "statkit_posts_admin_all"
   on public.statkit_posts for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
-
-drop policy if exists "statkit_products_admin_all" on public.statkit_products;
-create policy "statkit_products_admin_all"
-  on public.statkit_products for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "statkit_content_api_configs_admin_all" on public.statkit_content_api_configs;
@@ -131,10 +122,8 @@ create policy "stelion_forms_public_read_published"
   on public.stelion_forms for select
   using (status = 'published');
 
-create policy "stelion_forms_owner_all"
-  on public.stelion_forms for all to authenticated
-  using (owner_id = auth.uid())
-  with check (owner_id = auth.uid());
+-- 쓰기는 cms.api(service_role)만 한다. 클라이언트 계정이 PostgREST로 직접
+-- 폼을 만들어 published로 노출하지 못하도록 owner 쓰기 정책은 두지 않는다.
 
 create policy "stelion_forms_admin_read"
   on public.stelion_forms for select to authenticated
@@ -206,7 +195,10 @@ declare
   v_count integer;
   v_id uuid;
 begin
-  if jsonb_typeof(p_answers) <> 'array' then
+  if p_answers is null or jsonb_typeof(p_answers) <> 'array' then
+    raise exception 'INVALID_ANSWERS';
+  end if;
+  if jsonb_array_length(p_answers) > 100 or pg_column_size(p_answers) > 100000 then
     raise exception 'INVALID_ANSWERS';
   end if;
 
@@ -241,8 +233,11 @@ begin
 end;
 $$;
 
-revoke all on function public.submit_form_response(text, jsonb, text) from public;
-grant execute on function public.submit_form_response(text, jsonb, text) to anon, authenticated;
+-- Supabase는 public 스키마 함수에 anon/authenticated 직접 grant를 기본 부여하므로 명시적으로 회수한다
+revoke all on function public.submit_form_response(text, jsonb, text) from public, anon, authenticated;
+-- service_role 전용: anon 공개 키로 PostgREST /rpc를 직접 호출해
+-- cms.api의 X-API-Key·buildAnswers 검증을 우회하지 못하게 한다.
+grant execute on function public.submit_form_response(text, jsonb, text) to service_role;
 
 
 -- ------------------------------------------------------------
@@ -267,6 +262,7 @@ create policy "form_assets_owner_insert"
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'form-assets'
+    and public.is_admin()
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
@@ -274,20 +270,12 @@ create policy "form_assets_owner_delete"
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'form-assets'
+    and public.is_admin()
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- 게시 중인 폼의 폴더에만 업로드 허용
-create policy "form_uploads_anon_insert"
-  on storage.objects for insert to anon, authenticated
-  with check (
-    bucket_id = 'form-uploads'
-    and exists (
-      select 1 from public.stelion_forms f
-      where f.id::text = (storage.foldername(name))[1]
-        and f.status = 'published'
-    )
-  );
+-- 응답자 익명 업로드(form-uploads insert) 정책은 두지 않는다.
+-- 파일 업로드는 이번 범위 밖이며, 도입 시 cms.api가 service_role signed upload URL로 처리한다.
 
 create policy "form_uploads_owner_read"
   on storage.objects for select to authenticated

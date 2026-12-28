@@ -1,20 +1,13 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
 import { getAllApiConfigs } from '@/libs/supabase/queries/content-api-configs';
 import { registerHealthPaths } from '@/libs/openapi/schemas/health.schema';
+import { registerFormPaths } from '@/libs/openapi/schemas/form.schema';
 import { registerBlogPaths } from '@/libs/openapi/schemas/blog.schema';
-import { registerProductPaths } from '@/libs/openapi/schemas/product.schema';
 import { registerUserPaths } from '@/libs/openapi/schemas/user.schema';
-import { registerOrderPaths } from '@/libs/openapi/schemas/order.schema';
-import { registerQuotePaths } from '@/libs/openapi/schemas/quote.schema';
-import { registerPortfolioPaths } from '@/libs/openapi/schemas/portfolio.schema';
 
 const TYPED_SLUGS: Record<string, (reg: OpenAPIRegistry) => void> = {
   blog: registerBlogPaths,
-  products: registerProductPaths,
   users: registerUserPaths,
-  orders: registerOrderPaths,
-  quotes: registerQuotePaths,
-  portfolio: registerPortfolioPaths,
 };
 
 export async function buildDynamicOpenApiSpec(baseUrl = 'http://localhost:3001') {
@@ -28,6 +21,7 @@ export async function buildDynamicOpenApiSpec(baseUrl = 'http://localhost:3001')
   });
 
   registerHealthPaths(reg);
+  registerFormPaths(reg); // 정적 경로: config 토글과 무관하게 항상 노출
 
   const configs = await getAllApiConfigs();
   for (const config of configs) {
@@ -43,9 +37,9 @@ export async function buildDynamicOpenApiSpec(baseUrl = 'http://localhost:3001')
   return generator.generateDocument({
     openapi: '3.1.0',
     info: {
-      title: 'GospelFix CMS API',
+      title: 'stelion_seokman',
       version: '1.0.0',
-      description: 'GospelFix 관리자 CMS의 REST API 문서입니다.',
+      description: 'stelion_seokman 관리자 CMS의 REST API 문서입니다.',
     },
     servers: [
       { url: baseUrl, description: 'API Server' },
