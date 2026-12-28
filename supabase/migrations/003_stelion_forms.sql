@@ -10,11 +10,11 @@
 -- ⚠️ 실행 전 주의 (2026-12-28 supabase-db-architect 리뷰)
 --   - statkit.cms.api와 공유 중인 Supabase 프로젝트(lrqqxzlxuilwfumitwmc)에서는 실행 금지
 --     (profiles role 기본값·RLS와 statkit_* 정책이 바뀜)
---   - 멱등하지 않음: 재실행 시 trigger/policy 중복 오류. 트랜잭션 미적용
+--   - 멱등: 재실행 가능(trigger/policy는 drop if exists 후 생성, 이전 버전 정책도 정리). 트랜잭션 미적용
 --   - 실행 직후 첫 관리자 수동 승격 필요:
 --     update public.profiles set role = 'admin' where email = '<관리자 이메일>';
 --   - 실행 후 확인: select grantee from information_schema.routine_privileges
---     where routine_name = 'submit_form_response';  → service_role만 나와야 한다
+--     where routine_name = 'submit_form_response';  → anon·authenticated·PUBLIC이 없어야 한다(소유자 postgres는 나올 수 있음)
 --   - 후속 과제: 스팸/rate limit
 -- ============================================================
 
@@ -112,19 +112,23 @@ create table if not exists public.stelion_forms (
 
 create index if not exists stelion_forms_owner_idx on public.stelion_forms(owner_id);
 
+drop trigger if exists stelion_forms_updated_at on public.stelion_forms;
 create trigger stelion_forms_updated_at
   before update on public.stelion_forms
   for each row execute procedure public.set_updated_at();
 
 alter table public.stelion_forms enable row level security;
 
+drop policy if exists "stelion_forms_public_read_published" on public.stelion_forms;
 create policy "stelion_forms_public_read_published"
   on public.stelion_forms for select
   using (status = 'published');
 
+drop policy if exists "stelion_forms_owner_all" on public.stelion_forms; -- 이전 버전 정리
 -- 쓰기는 cms.api(service_role)만 한다. 클라이언트 계정이 PostgREST로 직접
 -- 폼을 만들어 published로 노출하지 못하도록 owner 쓰기 정책은 두지 않는다.
 
+drop policy if exists "stelion_forms_admin_read" on public.stelion_forms;
 create policy "stelion_forms_admin_read"
   on public.stelion_forms for select to authenticated
   using (public.is_admin());
@@ -152,12 +156,14 @@ create table if not exists public.stelion_form_responses (
 create index if not exists stelion_form_responses_form_created_idx
   on public.stelion_form_responses(form_id, created_at desc);
 
+drop trigger if exists stelion_form_responses_updated_at on public.stelion_form_responses;
 create trigger stelion_form_responses_updated_at
   before update on public.stelion_form_responses
   for each row execute procedure public.set_updated_at();
 
 alter table public.stelion_form_responses enable row level security;
 
+drop policy if exists "stelion_form_responses_owner_read" on public.stelion_form_responses;
 create policy "stelion_form_responses_owner_read"
   on public.stelion_form_responses for select to authenticated
   using (
@@ -167,6 +173,7 @@ create policy "stelion_form_responses_owner_read"
     )
   );
 
+drop policy if exists "stelion_form_responses_admin_all" on public.stelion_form_responses;
 create policy "stelion_form_responses_admin_all"
   on public.stelion_form_responses for all to authenticated
   using (public.is_admin())
@@ -258,6 +265,7 @@ values
          'application/haansofthwp', 'application/x-hwp'])
 on conflict (id) do nothing;
 
+drop policy if exists "form_assets_owner_insert" on storage.objects;
 create policy "form_assets_owner_insert"
   on storage.objects for insert to authenticated
   with check (
@@ -266,6 +274,7 @@ create policy "form_assets_owner_insert"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
+drop policy if exists "form_assets_owner_delete" on storage.objects;
 create policy "form_assets_owner_delete"
   on storage.objects for delete to authenticated
   using (
@@ -274,9 +283,11 @@ create policy "form_assets_owner_delete"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
+drop policy if exists "form_uploads_anon_insert" on storage.objects; -- 이전 버전 정리
 -- 응답자 익명 업로드(form-uploads insert) 정책은 두지 않는다.
 -- 파일 업로드는 이번 범위 밖이며, 도입 시 cms.api가 service_role signed upload URL로 처리한다.
 
+drop policy if exists "form_uploads_owner_read" on storage.objects;
 create policy "form_uploads_owner_read"
   on storage.objects for select to authenticated
   using (
