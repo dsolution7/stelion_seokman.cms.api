@@ -17,5 +17,5 @@ metadata:
 
 **How to apply:**
 - 아직 사용자가 결과를 알려주지 않은 검증 3가지: RPC grantee에 anon/authenticated/PUBLIC 없음, `pg_policies`에 구 정책 잔존 없음, `form-uploads` 버킷이 `public=false`. 이상이 나오면 003에 정리 SQL을 추가한다.
-- 첫 관리자 승격(`update public.profiles set role='admin' where email=...`)과 `.env.local`의 `STELION_OWNER_ID` 설정은 사용자 확인 전이다.
+- 첫 관리자 승격(`update public.profiles set role='admin' where email=...`)은 사용자 확인 전이다. (`STELION_OWNER_ID`는 2026-12-28 Bearer 소유자로 바뀌어 필요 없다.)
 - 003 헤더의 "공유 Supabase 프로젝트 `lrqqxzlxuilwfumitwmc`에서 실행 금지" 경고는 유지. 사용자가 실제로 어느 프로젝트에 실행했는지는 확인한 적 없다 → [[project-statkit-fork-followups]]. 폼 API 구조는 [[project-forms-api]].

@@ -55,7 +55,6 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=     # 서버 전용. src/libs/supabase/admin.ts가 사용 — RLS 우회 키, 절대 클라이언트 노출 금지
 INTERNAL_API_KEY=              # 공개 REST API(/api/v1/*) 인증 키. 없으면 해당 요청 전부 500
-STELION_OWNER_ID=              # 폼 빌더 API(/api/v1/forms/*)의 소유 클라이언트 auth.users id(UUID). 없거나 형식이 틀리면 폼 관리 API는 500
 MOCK_EMAIL=
 MOCK_PASSWORD=                 # 아래 "인증 현재 상태" 참고 — mock 로그인 자격 증명
 GOOGLE_OAUTH_ID / GOOGLE_OAUTH_SECRET

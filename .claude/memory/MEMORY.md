@@ -16,4 +16,4 @@
 - [사용자: GOSPELFIX 다중 CMS 운영](user_gospelfix_dev.md) — 기존 프로젝트를 복사해 새 프로젝트 시작, .claude도 함께 이식, 한국어
 - [003 폼 빌더 마이그레이션 상태](project_003_forms_migration.md) — 2026-12-28 사용자가 멱등 버전 실행. RPC service_role 전용(anon grant 함정), 검증 3종·첫 admin 승격 미확인
 - [명백한 후속 수정은 바로, 변경 주장은 확인 후](feedback_act_on_obvious_fixes.md) — 제안만 하고 멈추지 말 것, 알림 일부만 보고 삭제됐다고 말하지 말 것
-- [폼 빌더 API와 /responses 메뉴](project_forms_api.md) — 단일 고정 클라이언트, STELION_OWNER_ID·X-API-Key 하나, 조회 전용 화면, 미커밋 변경·후속 과제, CLAUDE.md 갱신 필요
+- [폼 빌더 API](project_forms_api.md) — 소유자 = Bearer 로그인 사용자(verifyBearer), auth API, 관리자 응답 화면 삭제(응답 API는 stelion_seokman이 써서 유지), 후속 과제
