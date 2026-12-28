@@ -17,11 +17,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.avatar_url} alt="프로필" className="w-full h-full object-cover" />
             ) : (
-              <span>G</span>
+              <span>S</span>
             )}
           </div>
           <div>
-            <p className="text-sm font-bold text-gray-900 dark:text-gray-100 leading-tight">GOSPELFIX</p>
+            <p className="text-sm font-bold text-gray-900 dark:text-gray-100 leading-tight">stelion_seokman</p>
             <p className="text-xs text-gray-400 dark:text-gray-500">ADMIN</p>
           </div>
         </div>
