@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateApiKey } from '@/libs/openapi/auth';
 import { ApiError } from '@/libs/forms/errors';
-import { getOwnerId } from '@/libs/forms/owner';
+import { verifyBearer } from '@/libs/auth/session';
 
 const MAX_BODY_BYTES = 200_000;
 
 /**
- * 폼 API 공통 처리: X-API-Key 검증 → (필요 시) 소유자 확인 → 에러를 JSON 응답으로 변환.
+ * 폼 API 공통 처리: X-API-Key 검증 → (필요 시) Bearer 토큰으로 소유자 확인 → 에러를 JSON 응답으로 변환.
+ * 소유자 = 로그인한 사용자. 공개 경로(slug 조회·제출)와 인증 경로는 needsOwner:false로 Bearer 없이 연다.
  * 예상 못한 예외는 로그만 남기고 일반화된 500으로 응답한다.
  */
 export async function handle(
@@ -18,7 +19,7 @@ export async function handle(
   if (authError) return authError;
 
   try {
-    const ownerId = opts.needsOwner === false ? '' : getOwnerId();
+    const ownerId = opts.needsOwner === false ? '' : (await verifyBearer(request)).userId;
     return await fn(ownerId);
   } catch (err) {
     if (err instanceof ApiError) {

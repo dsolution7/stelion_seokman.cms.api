@@ -27,6 +27,7 @@ export function buildOpenApiSpec(baseUrl = 'http://localhost:3001') {
     },
     tags: [
       { name: 'Health', description: '서버 상태' },
+      { name: 'Auth', description: '폼 빌더 로그인 (Supabase 계정)' },
       { name: 'Forms', description: '폼 빌더: 폼 구성, 공개 조회, 응답 제출·관리' },
       { name: 'Blog', description: '발행된 블로그 포스트' },
       { name: 'Users', description: '유저' },

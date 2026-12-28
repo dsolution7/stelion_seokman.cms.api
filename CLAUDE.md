@@ -123,6 +123,9 @@ const posts = await getAllPosts();
 - `src/app/api/v1/[resource]/route.ts`, `.../[identifier]/route.ts`가 **단일 동적 핸들러**로 모든 활성화된 리소스의 목록/단건 조회를 처리한다 — 새 리소스 추가 시 라우트 코드를 새로 짤 필요가 없다.
 - `GET /api/openapi.json`(`src/libs/openapi/dynamic-spec.ts`)이 활성화된 리소스만 반영해 OpenAPI 스펙을 매 요청 동적 생성하고, `/api-docs`(Swagger UI)가 이를 렌더링한다.
 - 공개 API 인증은 관리자 세션이 아니라 `X-API-Key` 헤더다(`src/libs/openapi/auth.ts`의 `validateApiKey()` ↔ `INTERNAL_API_KEY`). 키 누락 시 500(서버 설정 오류), 불일치 시 401.
+- 폼 빌더 API(`/api/v1/forms/*` 중 slug 조회·제출 제외)는 `X-API-Key`에 더해 `Authorization: Bearer <Supabase access token>`을 요구한다. `src/libs/auth/session.ts`의 `verifyBearer()`가 토큰을 Supabase에 검증하고 `profiles.role`이 `admin`·`client`인지 확인한 뒤, 그 사용자 id를 소유자로 쓴다. `X-API-Key`는 "프론트 서버가 보낸 요청"만 증명하므로 소유자 판단에 쓰지 않는다.
+- 토큰은 `POST /api/v1/auth/login`·`refresh`·`logout`으로 발급·갱신·폐기한다. 프론트(stelion_seokman)는 이를 자기 서버에서 호출해 httpOnly 쿠키에 보관한다. 이 저장소 관리자 화면의 mock 로그인과는 별개다.
+- 계정은 Supabase 대시보드에서 직접 만든다(003 이후 기본 role `client`). 공개 가입(Sign-ups)은 꺼 둔다 — 켜 두면 누구나 가입해 `client`로 빌더에 들어온다.
 
 **⚠️ 알려진 스키마 드리프트**: `002_statkit_prefix_tables.sql`의 `statkit_content_api_configs` 시드 데이터에서 `portfolio` 리소스의 `table_name`은 `portfolios`(접두사 없음)이지만, 실제 관리자 CRUD(`portfolios.admin.ts`)는 `statkit_portfolios`를 쓴다. 현재 `portfolio`의 `is_enabled`가 `false`라 영향 없지만, 이 리소스를 활성화하기 전에 `table_name`을 `statkit_portfolios`로 맞춰야 한다.
 

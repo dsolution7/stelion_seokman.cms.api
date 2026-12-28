@@ -8,6 +8,7 @@ import {
   updateFormSchema,
   updateResponseSchema,
 } from '@/libs/forms/validation';
+import { loginBodySchema, refreshBodySchema } from '@/libs/auth/validation';
 import { FORM_STATUSES, RESPONSE_STATUSES } from '@/types/form';
 
 const uuid = z.string().uuid();
@@ -78,7 +79,8 @@ const list = <T extends z.ZodTypeAny>(item: T) =>
 const json = <T extends z.ZodTypeAny>(schema: T) => ({ 'application/json': { schema } });
 const err = (description: string) => ({ description, content: json(ErrorSchema) });
 
-const R401 = err('인증 실패 (X-API-Key 불일치)');
+const R401 = err('인증 실패 (X-API-Key 불일치, 또는 Bearer 토큰 없음·만료)');
+const R403 = err('폼 빌더 권한이 없는 계정 (FORBIDDEN_ROLE)');
 const R400 = err('요청 값 오류');
 const R404 = err('대상을 찾을 수 없음');
 
@@ -92,8 +94,70 @@ const pagingQuery = z.object({
 });
 
 export function registerFormPaths(reg: OpenAPIRegistry) {
-  const security = [{ ApiKeyAuth: [] }];
+  // 소유자 경로는 X-API-Key + 로그인 사용자의 Supabase access token을 함께 요구한다
+  reg.registerComponent('securitySchemes', 'BearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'POST /api/v1/auth/login 응답의 access_token',
+  });
+  const security = [{ ApiKeyAuth: [], BearerAuth: [] }];
+  const publicSecurity = [{ ApiKeyAuth: [] }];
   const tags = ['Forms'];
+  const authTags = ['Auth'];
+
+  const SessionSchema = z
+    .object({
+      access_token: z.string(),
+      refresh_token: z.string(),
+      expires_at: z.number().int().openapi({ description: '만료 시각 (unix seconds)' }),
+      user: z.object({
+        id: uuid,
+        email: z.string().nullable(),
+        role: z.enum(['admin', 'client']),
+      }),
+    })
+    .openapi('AuthSession');
+
+  reg.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/login',
+    tags: authTags,
+    summary: '폼 빌더 로그인',
+    description: 'Supabase 이메일·비밀번호 로그인. profiles.role이 admin·client인 계정만 통과합니다.',
+    security: publicSecurity,
+    request: { body: { required: true, content: json(loginBodySchema) } },
+    responses: {
+      200: { description: '세션', content: json(z.object({ data: SessionSchema })) },
+      400: R400,
+      401: err('X-API-Key 불일치 또는 로그인 실패 (INVALID_CREDENTIALS)'),
+      403: R403,
+    },
+  });
+
+  reg.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/refresh',
+    tags: authTags,
+    summary: '세션 갱신',
+    security: publicSecurity,
+    request: { body: { required: true, content: json(refreshBodySchema) } },
+    responses: {
+      200: { description: '새 세션', content: json(z.object({ data: SessionSchema })) },
+      400: R400,
+      401: err('refresh token 만료 (UNAUTHENTICATED)'),
+      403: R403,
+    },
+  });
+
+  reg.registerPath({
+    method: 'post',
+    path: '/api/v1/auth/logout',
+    tags: authTags,
+    summary: '로그아웃',
+    description: 'Bearer 토큰의 세션을 무효화합니다. 토큰이 이미 만료돼도 204입니다.',
+    security: publicSecurity,
+    responses: { 204: { description: '로그아웃됨' }, 401: R401 },
+  });
 
   reg.registerPath({
     method: 'get',
@@ -173,7 +237,7 @@ export function registerFormPaths(reg: OpenAPIRegistry) {
     tags,
     summary: '공개 폼 조회 (published만)',
     description: '방문자용 폼 화면(`/f/{slug}`)이 호출합니다. 초안·마감 처리된 폼은 404입니다.',
-    security,
+    security: publicSecurity,
     request: { params: slugParam },
     responses: {
       200: { description: '공개 폼', content: json(z.object({ data: PublicFormSchema })) },
@@ -189,7 +253,7 @@ export function registerFormPaths(reg: OpenAPIRegistry) {
     summary: '응답 제출',
     description:
       '필드 id별 값을 제출합니다. 필수값·선택지·형식은 서버가 폼 정의와 대조해 검증합니다.',
-    security,
+    security: publicSecurity,
     request: { params: slugParam, body: { required: true, content: json(submitBodySchema) } },
     responses: {
       201: {
