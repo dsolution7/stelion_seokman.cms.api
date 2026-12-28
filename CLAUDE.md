@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Supabase 키(anon/publishable, service_role/secret)는 이 저장소의 `.env.local`에만 둔다. 프론트 저장소에는 넣지 않는다.
 - 스키마·RLS·마이그레이션은 모두 이 저장소의 `supabase/migrations/`에서 관리한다(프론트 전용 테이블 포함, 예: `003_stelion_forms.sql`).
 
-이 저장소는 `GOSPELFIX/service/statkit.cms.api`를 git 기록 없이 복사해 시작했다. DB 테이블 접두사 `statkit_`은 코드·마이그레이션과 함께 그대로 유지되어 있으며, `.mcp.json`의 Supabase `project_ref`도 아직 statkit과 같은 프로젝트를 가리킨다.
+이 저장소는 `GOSPELFIX/service/statkit.cms.api`를 git 기록 없이 복사해 시작했다. DB 테이블 접두사 `statkit_`은 코드·마이그레이션과 함께 그대로 유지되어 있으며, `.mcp.json`의 Supabase MCP는 2026-12-28부터 별도 프로젝트(`ckihpdpbsvjnliyahclb`, `read_only=true`)를 가리킨다. 앱 런타임이 쓰는 `.env.local`의 DB가 같은 프로젝트인지는 확인되지 않았으니 DB 작업 전에 대상 프로젝트를 확인한다.
 
 ## 명령어
 

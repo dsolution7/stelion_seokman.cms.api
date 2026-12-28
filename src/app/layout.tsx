@@ -6,8 +6,8 @@ import QueryProvider from "@/components/providers/QueryProvider";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
-  title: "GospelFix Admin",
-  description: "GospelFix 관리자 페이지",
+  title: "StelionAsset Admin",
+  description: "StelionAsset 관리자 페이지",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -11,7 +11,7 @@ metadata:
 2026-12-28 `GOSPELFIX/service/statkit.cms.api`의 파일을 git 기록 없이 이 저장소로 복사해 초기 커밋(`4910fbb`)을 만들었다. 경로·에이전트 메모리 경로·sandbox conf·`.mcp.json`·`.serena/project.yml`은 새 위치로 고쳤다.
 
 아직 사용자가 결정하지 않은 것:
-- DB를 statkit과 계속 공유할지(`.mcp.json` `project_ref=lrqqxzlxuilwfumitwmc`, `.env.local`) 새 Supabase 프로젝트로 분리할지.
+- DB를 statkit과 계속 공유할지(`lrqqxzlxuilwfumitwmc`) 새 Supabase 프로젝트로 분리할지. **2026-12-28 `.mcp.json`은 새 프로젝트 `ckihpdpbsvjnliyahclb`(read_only)로 바뀌었다.** 앱 런타임(`.env.local`·Vercel·CI 시크릿)이 같은 프로젝트를 가리키는지는 확인되지 않았다(`.env*`는 읽기 권한이 막혀 있음) — 사용자에게 물어볼 것.
 - 테이블 접두사 `statkit_`을 유지할지 새 접두사로 바꿀지. 지금은 코드·마이그레이션과 맞추려고 의도적으로 유지 중이다.
 (이름 잔재는 2026-12-28 사용자 요청으로 전부 `stelion_seokman.cms.api`로 정리했다. `package.json` name도 포함. 남겨 둔 `statkit` 표기는 원본 저장소의 커밋 해시처럼 출처를 밝히는 곳뿐이다.)
 
