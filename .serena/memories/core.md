@@ -1,4 +1,4 @@
-# statkit.cms.api — Core
+# stelion_seokman.cms.api — Core
 
 **정체성**: 방문자용 홈페이지가 아니라, 별도 운영되는 고객용 홈페이지에 노출할 콘텐츠를 관리하는 헤드리스 CMS 관리자(Admin) 서비스.
 - `(admin)` 라우트 그룹: 블로그·상품·포트폴리오·주문·견적·회원 CRUD (src/app/(admin)/)

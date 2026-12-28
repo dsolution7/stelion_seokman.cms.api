@@ -12,3 +12,5 @@
 - [브라우저 검증은 Claude in Chrome](project_browser_verification_chrome.md) — 2026-12-15 Playwright MCP 제거, ROADMAP.md 후속 정리 남음
 - [커밋 워크플로우와 서브에이전트 한계](feedback_commit_workflow_agents.md) — code-reviewer 후 커밋, BLOCKED면 사용자에게 선택지 질문, push 거부 시 겹침 확인 후 pull --rebase, git-commit-pusher는 Bash 없어 메인이 직접 실행
 - [Vercel 스킬 3종·vercel-skills-advisor 적용](project_vercel_skills_advisor.md) — 2026-12-18 두 저장소 적용, git clone 방식, sandbox conf 경로 규칙, 락파일·문서 후속 작업
+- [statkit 복사본의 미결정 사항](project_statkit_fork_followups.md) — 공유 Supabase·statkit_ 접두사는 의도적 유지(사용자 결정 대기), 이름 잔재는 정리 완료
+- [사용자: GOSPELFIX 다중 CMS 운영](user_gospelfix_dev.md) — 기존 프로젝트를 복사해 새 프로젝트 시작, .claude도 함께 이식, 한국어

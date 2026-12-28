@@ -1,11 +1,11 @@
 # 프로젝트 구조 가이드
 
-원본 문서는 `claude-nextjs-starters`라는 별개의 제네릭 스타터 템플릿(로그인/회원가입이 `app/` 최상위, `components/layout`·`navigation`·`sections` 폴더, `@/lib` alias) 기준이었다. 실제 이 저장소(`statkit.cms.api`)의 구조와 달라 전량 교체했다.
+원본 문서는 `claude-nextjs-starters`라는 별개의 제네릭 스타터 템플릿(로그인/회원가입이 `app/` 최상위, `components/layout`·`navigation`·`sections` 폴더, `@/lib` alias) 기준이었다. 실제 이 저장소(`stelion_seokman.cms.api`)의 구조와 달라 전량 교체했다.
 
 ## 🏗️ 전체 프로젝트 구조
 
 ```
-statkit.cms.api/
+stelion_seokman.cms.api/
 ├── docs/                          # PRD, ROADMAP, 가이드
 ├── supabase/
 │   ├── migrations/                # 스키마 DDL (SQL Editor에 수동 실행)

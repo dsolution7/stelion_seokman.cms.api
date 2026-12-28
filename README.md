@@ -1,8 +1,8 @@
-# statkit.cms.api
+# stelion_seokman.cms.api
 
 ## 프로젝트 소개
 
-**statkit.cms.api**는 별도로 운영되는 일반 홈페이지(고객용 프론트엔드)에 노출할 콘텐츠를 관리하는 **헤드리스 CMS 관리자(Admin) 서비스**입니다.
+**stelion_seokman.cms.api**는 별도로 운영되는 일반 홈페이지(고객용 프론트엔드)에 노출할 콘텐츠를 관리하는 **헤드리스 CMS 관리자(Admin) 서비스**입니다.
 
 - **화면 성격**: 방문자용 페이지가 아닌 관리자 전용 백오피스입니다.
 - **핵심 역할**: 블로그, 상품, 포트폴리오, 주문, 견적, 회원 등 콘텐츠를 CRUD하고, 콘텐츠 유형별로 `/api/v1/{resource}` REST API 노출 여부를 관리 페이지에서 토글 버튼으로 즉시 제어합니다 (`statkit_content_api_configs` 테이블 기반, 코드 배포 없이 on/off).
@@ -34,7 +34,7 @@
 콘텐츠 관리(백오피스 화면)와 REST API 노출(`/api/v1`)이 한 코드베이스 안에 공존하는 구조입니다.
 
 ```
-statkit.cms.api/
+stelion_seokman.cms.api/
 ├── docs/                          # PRD, ROADMAP
 ├── supabase/
 │   ├── migrations/                # 스키마 정의 (SQL Editor에 수동 실행)

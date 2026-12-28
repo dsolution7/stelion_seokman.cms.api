@@ -6,12 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 정의
 
-**statkit.cms.api**는 방문자용 홈페이지가 아니라, 별도로 운영되는 일반 홈페이지(고객용 프론트엔드)에 노출할 콘텐츠를 관리하는 **헤드리스 CMS 관리자(Admin) 서비스**다.
+**stelion_seokman.cms.api**는 방문자용 홈페이지가 아니라, 별도로 운영되는 일반 홈페이지(고객용 프론트엔드)에 노출할 콘텐츠를 관리하는 **헤드리스 CMS 관리자(Admin) 서비스**다.
 
 - 관리자가 `(admin)` 라우트 그룹(블로그·상품·포트폴리오·주문·견적·회원)에서 콘텐츠를 CRUD한다.
 - `/settings`에서 리소스별로 `/api/v1/{resource}` REST API 노출 여부를 토글한다 (`statkit_content_api_configs` 테이블 한 행 = 노출 설정 하나, 코드 배포 불필요).
 - 활성화된 콘텐츠는 `X-API-Key` 인증 기반 공개 REST API(`/api/v1/*`)로 노출되고, 외부의 일반 홈페이지가 이를 호출해 화면에 표시한다.
 - 새 기능을 만들 때는 이 정의를 기준으로 판단한다: 관리자 화면 기능인가, 공개 API 기능인가에 따라 인증·클라이언트·RLS 취급이 달라진다.
+
+이 저장소는 `GOSPELFIX/service/statkit.cms.api`를 git 기록 없이 복사해 시작했다. DB 테이블 접두사 `statkit_`은 코드·마이그레이션과 함께 그대로 유지되어 있으며, `.mcp.json`의 Supabase `project_ref`도 아직 statkit과 같은 프로젝트를 가리킨다.
 
 ## 명령어
 
@@ -20,13 +22,16 @@ yarn dev        # 개발 서버 (http://localhost:3001)
 yarn build      # 프로덕션 빌드
 yarn start      # 프로덕션 서버 실행
 yarn lint       # ESLint
+yarn tsc --noEmit   # 타입 체크 (스크립트 없음, CI가 이 명령으로 실행)
 yarn pretty     # Prettier (src/**/*.{ts,js,tsx,jsx} 포맷)
 yarn shadcn add <component>   # shadcn/ui 컴포넌트 추가
 ```
 
 > **npm 사용 절대 금지.** 패키지 설치·스크립트 실행은 전부 `yarn`으로 한다.
 
-단일 테스트 실행 스크립트는 아직 없다(`package.json`에 `test` 스크립트 미정의). Husky `pre-commit`은 `lint-staged`만 실행하며, `yarn test` 줄은 테스트 인프라 부재로 현재 주석 처리되어 비활성 상태다(`.husky/pre-commit` 15행) — 테스트 러너 도입 시 이 줄의 주석을 해제할 것.
+단일 테스트 실행 스크립트는 아직 없다(`package.json`에 `test` 스크립트 미정의). Husky `pre-commit`은 `lint-staged`만 실행하며, `yarn test` 줄은 테스트 인프라 부재로 현재 주석 처리되어 비활성 상태다(`.husky/pre-commit` 15행) — 테스트 러너 도입 시 이 줄의 주석을 해제할 것. (같은 훅의 `main/` 빌드 분기는 이 저장소에 `main/` 디렉터리가 없어 항상 스킵된다.)
+
+CI(`.github/workflows/ci.yml`)는 `main` push/PR 시 `yarn tsc --noEmit` → `yarn lint` → `yarn build` 순서로 돌며, 빌드에 `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY` GitHub Secrets가 필요하다.
 
 ## 환경변수
 
@@ -121,7 +126,7 @@ CORS는 `src/middleware.ts` 한 곳에서만 관리한다 (`next.config.mjs`의 
 
 | 테이블                        | 관리 페이지          | 비고                                                                                                                                                                                   |
 | ----------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`                    | `/users`, `/profile` | `handle_new_user()` 트리거로 가입 시 자동 생성. 기본 `role='user'` — 관리자 계정은 수동으로 `'admin'` 변경 필요. RLS 필수(본인 행만 조회/수정, `role` 컬럼은 `WITH CHECK`로 변경 차단) |
+| `profiles`                    | `/users`, `/profile` | `handle_new_user()` 트리거로 가입 시 자동 생성. ⚠️ 001 DDL 기준 기본값이 `role='admin'`이고, 본인 행 update 정책의 `WITH CHECK`가 `auth.uid() = id`뿐이라 `role` 변경이 막혀 있지 않다(로그인 사용자가 스스로 admin 가능). 실 인증 연결 전에 보정 필요 — `.claude/memory/supabase_schema.md` 참고 |
 | `statkit_posts`               | `/blog`              | 블로그 글                                                                                                                                                                              |
 | `statkit_products`            | `/products`          | 상품                                                                                                                                                                                   |
 | `statkit_portfolios`          | `/portfolio`         | 포트폴리오 (위 스키마 드리프트 참고)                                                                                                                                                   |
@@ -133,11 +138,13 @@ CORS는 `src/middleware.ts` 한 곳에서만 관리한다 (`next.config.mjs`의 
 
 ## 상세 문서
 
-`.claude/memory/`에 도메인별 상세 문서가 있다. 단, `architecture.md`, `project-overview.md`, `conversation-insights.md`는 Recoil 제거(react-query 전환) 이전 기준으로 작성되어 **Recoil/AuthProvider 관련 서술이 이 파일의 "인증" 섹션과 어긋난다** — 인증·상태 관리는 이 CLAUDE.md를 우선한다. 나머지 주제(다크 모드 규칙, 사이드바 패턴, isMock 예외 케이스 등)는 여전히 유효하다.
+| 주제 | 파일 |
+| --- | --- |
+| 프로젝트 문서 (PRD·로드맵·기술 스택 우선순위) | `docs/PRD.md`, `docs/ROADMAP.md`, `docs/TECH-STACK-PRIORITY.md` |
+| 컴포넌트·폼(react-hook-form)·스타일링·Next.js 14·디렉터리 구조 가이드 | `docs/guides/*.md` |
+| 동적 REST API 토글 · 관리 페이지별 적용 상태 | `.claude/memory/project_dynamic_api.md` |
+| 테이블↔resource_slug 매핑 · 스키마 드리프트 · RLS 주의점 (DDL 원본은 `supabase/migrations/`) | `.claude/memory/supabase_schema.md` |
+| CORS 설정 패턴 | `.claude/memory/cors_setup.md` |
+| 커밋 워크플로우 (code-reviewer APPROVED 후 커밋) | `.claude/memory/feedback_commit_workflow_agents.md` |
 
-| 주제                                                      | 파일                                                                                                                                                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase 쿼리 작성 규칙 상세                              | [`.claude/memory/data-access-rules.md`](.claude/memory/data-access-rules.md)                                                                                                           |
-| isMock 패턴 · 다크 모드 · 사이드바 · 미들웨어 라우팅 상세 | [`.claude/memory/conversation-insights.md`](.claude/memory/conversation-insights.md)                                                                                                   |
-| Supabase 테이블 전체 DDL                                  | [`.claude/memory/supabase_schema.md`](.claude/memory/supabase_schema.md)                                                                                                               |
-| 코드 리뷰 피드백 (admin client 사용 기준 · upsert 배치)   | [`.claude/memory/feedback_admin_client_usage.md`](.claude/memory/feedback_admin_client_usage.md), [`.claude/memory/feedback_upsert_batch.md`](.claude/memory/feedback_upsert_batch.md) |
+DB 스키마·쿼리·RLS·마이그레이션 작업은 `supabase-db-architect` 서브에이전트에 위임한다(`.claude/memory/feedback_db_subagent.md`).

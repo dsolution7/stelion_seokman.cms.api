@@ -1,6 +1,6 @@
 ---
 name: project_recoil_removed
-description: statkit.cms.api에서 recoil을 완전히 제거하고 인증 상태를 react-query로 이전함 (2026-08-31)
+description: stelion_seokman.cms.api에서 recoil을 완전히 제거하고 인증 상태를 react-query로 이전함 (2026-08-31)
 metadata: 
   node_type: memory
   type: project
@@ -8,7 +8,7 @@ metadata:
   modified: 2026-09-17T02:28:21.953Z
 ---
 
-2026-08-31, statkit.cms.api에서 `recoil` 의존성을 완전히 제거하고 인증 상태(`useAuth()`/`useUser()` 훅 내부 구현)를 이미 설치돼 있던 `@tanstack/react-query`의 `useQuery(['auth', 'me'])`로 교체했다.
+2026-08-31, stelion_seokman.cms.api에서 `recoil` 의존성을 완전히 제거하고 인증 상태(`useAuth()`/`useUser()` 훅 내부 구현)를 이미 설치돼 있던 `@tanstack/react-query`의 `useQuery(['auth', 'me'])`로 교체했다.
 
 **Why:** recoil의 GitHub 저장소(`facebookexperimental/Recoil`)가 archived 상태이고 마지막 npm 배포가 2023-03-01로 사실상 폐기된 라이브러리였다(자세한 검증 방법은 [[feedback_verify_dependency_versions]] 참고). 실제 recoil 사용처를 뜯어본 결과 `authUserAtom`/`userProfileAtom`/`authLoadingAtom`은 전부 `/api/auth/me` fetch 결과를 캐싱하는 "서버 상태"였을 뿐 진짜 클라이언트 전역 상태가 아니었다. `sessionAtom`은 정의만 있고 실제로는 아무도 값을 set하지 않는 죽은 상태였고, `uiAtom.ts`의 `sidebarOpenAtom`은 어디서도 참조되지 않는 완전한 미사용 코드였다 — 둘 다 이관 없이 그냥 삭제했다. `isAuthenticatedSelector`/`isAdminSelector` 같은 recoil selector는 react-query 전환 후 단순 파생 계산(boolean 식)으로 대체되어 별도 개념이 필요 없어졌다.
 

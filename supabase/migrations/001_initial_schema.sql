@@ -1,5 +1,5 @@
 -- ============================================================
--- statkit.cms.api — Initial Schema
+-- stelion_seokman.cms.api — Initial Schema
 -- 추출일: 2026-07-20
 -- 실행 순서: 함수 → profiles → products → orders → news → portfolios → quote_submissions → content_api_configs
 -- ============================================================

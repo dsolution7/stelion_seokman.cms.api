@@ -1,4 +1,4 @@
-name: CI - statkit.cms.api
+name: CI - stelion_seokman.cms.api
 
 on:
   push:

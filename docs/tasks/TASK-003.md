@@ -1,6 +1,6 @@
 # Task 003: 공통 컴포넌트 현황
 
-> 원본 파일은 이벤트/참여자 앱(EventCard, ParticipantCard, 더미 데이터 등)을 위한 기획 문서였고 statkit.cms.api(헤드리스 CMS 관리자)와는 무관해 전량 교체했다. `docs/TECH-STACK-PRIORITY.md`(범용 기술스택 선택 원칙)와는 주제가 달라 병합하지 않았다.
+> 원본 파일은 이벤트/참여자 앱(EventCard, ParticipantCard, 더미 데이터 등)을 위한 기획 문서였고 stelion_seokman.cms.api(헤드리스 CMS 관리자)와는 무관해 전량 교체했다. `docs/TECH-STACK-PRIORITY.md`(범용 기술스택 선택 원칙)와는 주제가 달라 병합하지 않았다.
 
 ## 설치된 shadcn/ui 컴포넌트
 
