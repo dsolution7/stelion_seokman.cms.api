@@ -18,4 +18,4 @@ metadata:
 - "변경 파일 모두 커밋"은 내가 만든 변경뿐 아니라 이미 쌓여 있던 무관한 변경(삭제·설정 수정)까지 포함한다. 그 경우 `git status`로 전체를 먼저 확인하고 리뷰어에게 전체 목록을 넘긴다. 리뷰어(code-reviewer)도 Bash가 없어 `git diff`를 못 보므로 변경 목록을 프롬프트에 직접 적어줘야 한다.
 - push가 거부되면(원격이 앞섬) force 대신 `git fetch` → `git diff --name-only HEAD...origin/main`으로 겹치는 파일이 없는지 확인한 뒤 `git pull --rebase` → push 한다.
 
-관련: [[project-browser-verification-chrome]], [[project-vercel-skills-advisor]]
+관련: [[project-browser-verification-chrome]]

@@ -15,7 +15,7 @@ metadata:
 - 테이블 접두사 `statkit_`을 유지할지 새 접두사로 바꿀지. 지금은 코드·마이그레이션과 맞추려고 의도적으로 유지 중이다.
 (이름 잔재는 2026-12-28 사용자 요청으로 전부 `stelion_seokman.cms.api`로 정리했다. `package.json` name도 포함. 남겨 둔 `statkit` 표기는 원본 저장소의 커밋 해시처럼 출처를 밝히는 곳뿐이다.)
 
-`.claude/memory/`(체크인된 폴더)는 statkit에서 통째로 넘어온 것이다. `project_recoil_removed`·`project_vercel_skills_advisor`·`feedback_verify_dependency_versions`는 statkit에서 있었던 일을 적은 기록이라 일부러 이름을 바꾸지 않았다. 이 세션의 auto memory(이 폴더)는 그와 별개다.
+`.claude/memory/`(체크인된 폴더)는 statkit에서 통째로 넘어온 것이다. statkit에서 있었던 일만 적은 기록(`project_recoil_removed`·`project_vercel_skills_advisor`·`feedback_verify_dependency_versions`)은 2026-12-28 사용자 요청으로 삭제했다. 이 세션의 auto memory(이 폴더)는 그와 별개다.
 
 DB 분리 결정은 이제 `003_stelion_forms.sql` 실행의 선행 조건이다(003은 전용 프로젝트를 전제) → [[project-003-forms-migration]].
 

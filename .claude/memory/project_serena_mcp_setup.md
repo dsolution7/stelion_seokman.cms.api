@@ -25,4 +25,4 @@ metadata:
 
 **How to apply:** `.mcp.json`의 MCP 서버 목록을 다시 손볼 일이 있으면 이 결정 배경(이식성, 스코프 충돌, 서브커맨드명 변경 이력)을 참고할 것. 새 팀원이 "serena 연결 안 됨" 문제를 겪으면 `uv`/`uvx` 설치 여부부터 확인.
 
-**2026-09-17 온보딩 완료:** `mcp__serena__onboarding`을 실행해 `.serena/memories/`에 `core`/`tech_stack`/`suggested_commands`/`conventions`/`task_completion`/`architecture`/`known_drift` 7개 메모리를 작성함. 이 과정에서 `.claude/memory/`의 Recoil 관련 서술이 stale하다는 점을 재확인·구체화했다 — 자세한 내용은 [[project_recoil_removed]] 참고. Serena 메모리는 프로젝트 루트에서 `serena memories check`로 참조 무결성을 검증했다(문제 없음).
+**2026-09-17 온보딩 완료:** `mcp__serena__onboarding`을 실행해 `.serena/memories/`에 `core`/`tech_stack`/`suggested_commands`/`conventions`/`task_completion`/`architecture`/`known_drift` 7개 메모리를 작성함. 이 과정에서 `.claude/memory/`의 Recoil 관련 서술이 stale하다는 점을 재확인·구체화했다(recoil은 이미 제거됨). Serena 메모리는 프로젝트 루트에서 `serena memories check`로 참조 무결성을 검증했다(문제 없음).

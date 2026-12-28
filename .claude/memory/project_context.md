@@ -13,7 +13,7 @@ Next.js 14 + Supabase 기반 관리자 CMS 스캐폴드. 2026-12-28 `GOSPELFIX/s
 
 - **Supabase 쿼리**: `src/libs/supabase/queries/` 파일에만 작성. 컴포넌트·페이지 인라인 금지.
 - **shadcn utils 경로**: `@/libs/utils` (기본값 `@/lib/utils` 아님, 주의)
-- **인증 상태**: `useAuth()` / `useUser()` 훅으로만 접근. 2026-08-31부로 내부 구현이 recoil → react-query로 교체됨. 자세한 내용은 [[project_recoil_removed]] 참고.
+- **인증 상태**: `useAuth()` / `useUser()` 훅으로만 접근. 2026-08-31부로 내부 구현이 recoil → react-query로 교체됨.
 
 ## 목(Mock) 인증 환경
 
@@ -24,7 +24,7 @@ Next.js 14 + Supabase 기반 관리자 CMS 스캐폴드. 2026-12-28 `GOSPELFIX/s
 
 ## (폐기됨) Recoil + Client Component 번들링 주의
 
-~~Client Component A가 Recoil을 쓰는 Client Component B를 직접 import하면 RecoilRoot를 찾지 못한다.~~ → 2026-08-31 recoil 자체가 프로젝트에서 완전히 제거되어 이 함정은 더 이상 존재하지 않음. [[project_recoil_removed]] 참고. AdminShell이 Sidebar를 직접 import하지 않고 MobileMenuContext로 상태를 공유하는 구조는 남아있지만, 이는 recoil 제약과 무관하게 유지되는 별개의 설계이니 recoil 관련 사유로 재설명하지 말 것.
+~~Client Component A가 Recoil을 쓰는 Client Component B를 직접 import하면 RecoilRoot를 찾지 못한다.~~ → 2026-08-31 recoil 자체가 프로젝트에서 완전히 제거되어 이 함정은 더 이상 존재하지 않음. AdminShell이 Sidebar를 직접 import하지 않고 MobileMenuContext로 상태를 공유하는 구조는 남아있지만, 이는 recoil 제약과 무관하게 유지되는 별개의 설계이니 recoil 관련 사유로 재설명하지 말 것.
 
 ## 상세 문서 위치
 
