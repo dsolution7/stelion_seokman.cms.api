@@ -83,40 +83,9 @@ export default function PostForm({ initialValues, onSubmit, submitLabel = '저�
 
   return (
     <>
-    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start max-w-5xl w-full">
-      {/* 모바일 전용 액션 바 */}
-      <div className="lg:hidden w-full bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-4">
-        <div className="flex items-center gap-3">
-          <label htmlFor="isPublished-mobile" className="flex items-center gap-2 cursor-pointer mr-auto">
-            <input
-              id="isPublished-mobile"
-              type="checkbox"
-              checked={isPublished}
-              onChange={(e) => setIsPublished(e.target.checked)}
-              className={CHECKBOX_CLASS}
-            />
-            <span className="text-sm text-gray-700 dark:text-gray-300">{PUBLISHED_LABEL}</span>
-          </label>
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="px-4 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            취소
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={loading}
-            className="px-4 py-2 text-sm bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:opacity-80 transition-opacity disabled:opacity-50"
-          >
-            {saveButtonLabel}
-          </button>
-        </div>
-      </div>
-
+    <div className="flex flex-col gap-6 items-start max-w-5xl w-full pb-28">
       {/* 메인 폼 카드 */}
-      <div className="w-full lg:flex-1 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-4 sm:p-6">
+      <div className="w-full bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-4 sm:p-6">
         <div className="space-y-5">
           {/* 제목 */}
           <div>
@@ -203,35 +172,33 @@ export default function PostForm({ initialValues, onSubmit, submitLabel = '저�
         </div>
       </div>
 
-      {/* 우측 액션 패널 (데스크탑 전용) */}
-      <div className="hidden lg:block w-52 shrink-0">
-        <div className="sticky top-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-4 space-y-3">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={loading}
-            className="w-full px-4 py-2.5 text-sm bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:opacity-80 transition-opacity disabled:opacity-50"
-          >
-            {saveButtonLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="w-full px-4 py-2.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            취소
-          </button>
-          <label htmlFor="isPublished-desktop" className="flex items-center gap-2.5 cursor-pointer pt-3 mt-1 border-t border-gray-100 dark:border-gray-700">
-            <input
-              id="isPublished-desktop"
-              type="checkbox"
-              checked={isPublished}
-              onChange={(e) => setIsPublished(e.target.checked)}
-              className={CHECKBOX_CLASS}
-            />
-            <span className="text-sm text-gray-700 dark:text-gray-300">{PUBLISHED_LABEL}</span>
-          </label>
-        </div>
+      {/* 플로팅 액션 바: 스크롤과 무관하게 화면 하단에 고정 */}
+      <div className="fixed z-30 inset-x-4 bottom-4 lg:inset-x-auto lg:right-8 lg:bottom-8 flex items-center gap-3 px-4 py-3 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-lg">
+        <label htmlFor="isPublished" className="flex items-center gap-2 cursor-pointer mr-auto">
+          <input
+            id="isPublished"
+            type="checkbox"
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.target.checked)}
+            className={CHECKBOX_CLASS}
+          />
+          <span className="text-sm text-gray-700 dark:text-gray-300">{PUBLISHED_LABEL}</span>
+        </label>
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="px-4 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+        >
+          취소
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={loading}
+          className="px-4 py-2 text-sm bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:opacity-80 transition-opacity disabled:opacity-50"
+        >
+          {saveButtonLabel}
+        </button>
       </div>
     </div>
     <AlertDialog

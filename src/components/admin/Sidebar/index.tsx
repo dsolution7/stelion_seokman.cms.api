@@ -11,6 +11,7 @@ type NavItem = { label: string; href: string; external?: boolean };
 
 const NAV_ITEMS: NavItem[] = [
   { label: '유저', href: '/users' },
+  { label: '폼 응답', href: '/responses' },
   { label: '소식 (Blog)', href: '/blog' },
 ];
 

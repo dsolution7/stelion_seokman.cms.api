@@ -105,7 +105,7 @@ export default function UsersTable({ users }: { users: UserRow[] }) {
               </p>
             </div>
 
-            <div className="relative shrink-0 z-50">
+            <div className={`relative shrink-0 ${menuOpenId === user.id ? 'z-[41]' : ''}`}>
               <button
                 onClick={() => setMenuOpenId(menuOpenId === user.id ? null : user.id)}
                 className={`p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors ${
@@ -115,7 +115,7 @@ export default function UsersTable({ users }: { users: UserRow[] }) {
                 <MoreVertical size={16} />
               </button>
               {menuOpenId === user.id && (
-                <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-lg py-1 min-w-[100px] z-50">
+                <div className="absolute right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-lg py-1 min-w-[100px]">
                   <button
                     onClick={() => handleRoleChange(user.id, user.role === '관리자' ? '일반' : '관리자')}
                     className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 w-full text-left whitespace-nowrap"

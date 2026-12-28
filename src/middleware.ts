@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const ADMIN_PATHS = ['/users', '/blog', '/profile', '/settings'];
+const ADMIN_PATHS = ['/users', '/responses', '/blog', '/profile', '/settings'];
 
 function isPublicApiPath(pathname: string): boolean {
   return pathname.startsWith('/api/v1/') || pathname === '/api/openapi.json';
@@ -78,6 +78,7 @@ export const config = {
     '/api/openapi.json',
     '/api-docs/:path*',
     '/users/:path*',
+    '/responses/:path*',
     '/blog/:path*',
     '/profile/:path*',
     '/settings/:path*',
