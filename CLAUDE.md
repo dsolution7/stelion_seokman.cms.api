@@ -1,0 +1,143 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@docs/TECH-STACK-PRIORITY.md
+
+## 프로젝트 정의
+
+**statkit.cms.api**는 방문자용 홈페이지가 아니라, 별도로 운영되는 일반 홈페이지(고객용 프론트엔드)에 노출할 콘텐츠를 관리하는 **헤드리스 CMS 관리자(Admin) 서비스**다.
+
+- 관리자가 `(admin)` 라우트 그룹(블로그·상품·포트폴리오·주문·견적·회원)에서 콘텐츠를 CRUD한다.
+- `/settings`에서 리소스별로 `/api/v1/{resource}` REST API 노출 여부를 토글한다 (`statkit_content_api_configs` 테이블 한 행 = 노출 설정 하나, 코드 배포 불필요).
+- 활성화된 콘텐츠는 `X-API-Key` 인증 기반 공개 REST API(`/api/v1/*`)로 노출되고, 외부의 일반 홈페이지가 이를 호출해 화면에 표시한다.
+- 새 기능을 만들 때는 이 정의를 기준으로 판단한다: 관리자 화면 기능인가, 공개 API 기능인가에 따라 인증·클라이언트·RLS 취급이 달라진다.
+
+## 명령어
+
+```bash
+yarn dev        # 개발 서버 (http://localhost:3001)
+yarn build      # 프로덕션 빌드
+yarn start      # 프로덕션 서버 실행
+yarn lint       # ESLint
+yarn pretty     # Prettier (src/**/*.{ts,js,tsx,jsx} 포맷)
+yarn shadcn add <component>   # shadcn/ui 컴포넌트 추가
+```
+
+> **npm 사용 절대 금지.** 패키지 설치·스크립트 실행은 전부 `yarn`으로 한다.
+
+단일 테스트 실행 스크립트는 아직 없다(`package.json`에 `test` 스크립트 미정의). Husky `pre-commit`은 `lint-staged`만 실행하며, `yarn test` 줄은 테스트 인프라 부재로 현재 주석 처리되어 비활성 상태다(`.husky/pre-commit` 15행) — 테스트 러너 도입 시 이 줄의 주석을 해제할 것.
+
+## 환경변수
+
+`.env.local`에 설정 (`.env.example` 참고, 값 확인은 Supabase 대시보드 → Settings → API Keys):
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=     # 서버 전용. src/libs/supabase/admin.ts가 사용 — RLS 우회 키, 절대 클라이언트 노출 금지
+INTERNAL_API_KEY=              # 공개 REST API(/api/v1/*) 인증 키. 없으면 해당 요청 전부 500
+MOCK_EMAIL=
+MOCK_PASSWORD=                 # 아래 "인증 현재 상태" 참고 — mock 로그인 자격 증명
+GOOGLE_OAUTH_ID / GOOGLE_OAUTH_SECRET
+KAKAO_CLIENT_ID / KAKAO_CLIENT_SECRET
+```
+
+OAuth(Google/Kakao)는 Supabase 대시보드 → Authentication → Providers에서 활성화한다.
+
+## 아키텍처
+
+### 인증 — 현재 상태는 전체가 mock (⚠️ 실 Supabase 세션 아님)
+
+이 저장소를 만질 때 가장 먼저 알아야 할 사실: **로그인 시스템 전체가 아직 mock이다.** 실제 Supabase Auth 세션 검증은 어디에도 연결되어 있지 않다.
+
+- `src/app/sign/in/actions.ts`의 `signInAction()`은 입력값을 `MOCK_EMAIL`/`MOCK_PASSWORD` 환경변수와 문자열 비교만 하고, 통과하면 `mock-auth=true` 쿠키를 심는다.
+- `src/middleware.ts`는 이 `mock-auth` 쿠키 유무만으로 `ADMIN_PATHS`(`/users`, `/orders`, `/quotes`, `/blog`, `/products`, `/portfolio`, `/profile`, `/settings`)와 `/api-docs`, `/api/auth/me`를 보호한다.
+- `src/app/api/auth/me/route.ts`는 `mock-auth` 쿠키가 있으면 하드코딩된 `MOCK_USER`/`MOCK_PROFILE`(`id: 'mock-user-id'`)을 반환하고, 없으면 401을 반환한다.
+- `src/libs/supabase/middleware.ts`의 `updateSession()`(실제 Supabase 쿠키 세션 갱신 로직)은 **정의만 있고 어디서도 호출되지 않는다.** 실서비스 전환 시 위 세 지점을 이 함수 기반 검증으로 교체하는 것이 최우선 작업이다.
+- 클라이언트 상태 관리는 **react-query**로 이뤄진다: `src/hooks/useAuth.ts`가 `/api/auth/me`를 `useQuery(["auth", "me"])`로 구독하고, `src/hooks/useUser.ts`는 같은 쿼리 캐시를 `setQueryData`로 갱신하는 `setProfile`을 제공한다. (Recoil은 완전히 제거되었다 — `src/store/`, `AuthProvider` 등은 더 이상 존재하지 않으며, 컴포넌트는 항상 `useAuth()` / `useUser()`만 사용한다.)
+
+**isMock 패턴** (Supabase 실제 인증 연결 전까지 유지해야 하는 필수 가드):
+
+```ts
+const isMock = profile.id === "mock-user-id";
+if (!isMock) await updateProfile(profile.id, fullName); // mock-user-id는 실제 profiles row가 없어 쓰기가 실패/RLS 차단됨
+setUserProfile((prev) => (prev ? { ...prev, full_name: fullName } : prev)); // react-query 캐시는 항상 갱신
+```
+
+Server Action + `admin.ts`(service_role, RLS 우회) 조합으로 쓰는 CMS 뮤테이션(`createPost`/`updatePost`/`deletePost` 등)은 mock 여부와 무관하게 동작하므로 isMock 체크가 필요 없다. isMock 체크는 **Client Component에서 anon key로 직접 Supabase를 호출하는 경로**에만 필요하다.
+
+### Supabase 클라이언트 분리
+
+| 파일                              | 키               | 용도                                                      |
+| --------------------------------- | ---------------- | --------------------------------------------------------- |
+| `src/libs/supabase/client.ts`     | anon key         | `'use client'` 컴포넌트                                   |
+| `src/libs/supabase/server.ts`     | anon key         | Server Component, 공개 API 읽기 (RLS 적용)                |
+| `src/libs/supabase/admin.ts`      | service_role key | Server Action 뮤테이션, RLS 우회가 필요한 admin 쓰기 작업 |
+| `src/libs/supabase/middleware.ts` | —                | `updateSession()` 정의만 존재, 아직 미들웨어에서 미호출   |
+
+- 쓰기(insert/update/delete)는 항상 `admin.ts` 경유 — anon key는 RLS에 차단된다.
+- **공개 API의 읽기에는 `admin.ts`를 쓰지 않는다** — RLS가 우회되어 비활성/비공개 데이터까지 노출될 수 있다. 공개 읽기는 `server.ts`(anon key + RLS)를 사용한다.
+
+### 데이터 접근 규칙 (절대 규칙)
+
+Supabase 쿼리(`select`/`insert`/`update`/`delete`)는 반드시 `src/libs/supabase/queries/` 안의 파일에서만 작성한다. 컴포넌트·페이지에서 `createClient()`를 직접 불러 인라인 쿼리를 짜지 않는다. 쿼리 함수는 도메인(리소스)별로 파일을 분리한다 — 예: `posts.ts`(브라우저 anon), `posts.server.ts`(서버 anon, 공개 API용), `posts.admin.ts`(service_role, CMS 쓰기용).
+
+`'use server'` 파일(`actions.ts`)에는 **뮤테이션 함수만** 둔다 (`createXxx`/`updateXxx`/`deleteXxx`). 읽기 함수(`getAllXxx`/`getXxxById`)를 Server Action으로 노출하지 않는다 — Server Component에서 `queries/`를 직접 import해 읽는다. Server Action으로 읽기를 감싸면 불필요한 HTTP POST 왕복이 생긴다.
+
+```ts
+// actions.ts
+'use server';
+export async function createPostAction(...) { return createPost(...); }
+
+// page.tsx (Server Component)
+import { getAllPosts } from '@/libs/supabase/queries/posts.admin';
+const posts = await getAllPosts();
+```
+
+### 동적 REST API 토글 시스템
+
+이 서비스의 핵심 기능: 관리자가 콘텐츠 타입을 만들면 **코드 배포 없이** REST API로 노출할 수 있다.
+
+- `statkit_content_api_configs` 테이블 한 행이 리소스 하나(`resource_slug`, `table_name`, `is_enabled` 등)를 정의한다.
+- `/settings`의 `ApiConfigCard`가 `is_enabled`를 토글한다.
+- `src/app/api/v1/[resource]/route.ts`, `.../[identifier]/route.ts`가 **단일 동적 핸들러**로 모든 활성화된 리소스의 목록/단건 조회를 처리한다 — 새 리소스 추가 시 라우트 코드를 새로 짤 필요가 없다.
+- `GET /api/openapi.json`(`src/libs/openapi/dynamic-spec.ts`)이 활성화된 리소스만 반영해 OpenAPI 스펙을 매 요청 동적 생성하고, `/api-docs`(Swagger UI)가 이를 렌더링한다.
+- 공개 API 인증은 관리자 세션이 아니라 `X-API-Key` 헤더다(`src/libs/openapi/auth.ts`의 `validateApiKey()` ↔ `INTERNAL_API_KEY`). 키 누락 시 500(서버 설정 오류), 불일치 시 401.
+
+**⚠️ 알려진 스키마 드리프트**: `002_statkit_prefix_tables.sql`의 `statkit_content_api_configs` 시드 데이터에서 `portfolio` 리소스의 `table_name`은 `portfolios`(접두사 없음)이지만, 실제 관리자 CRUD(`portfolios.admin.ts`)는 `statkit_portfolios`를 쓴다. 현재 `portfolio`의 `is_enabled`가 `false`라 영향 없지만, 이 리소스를 활성화하기 전에 `table_name`을 `statkit_portfolios`로 맞춰야 한다.
+
+### CORS
+
+CORS는 `src/middleware.ts` 한 곳에서만 관리한다 (`next.config.mjs`의 `headers()`는 미사용 — 정적 문자열만 지원해 동적 제어 불가). `/api/v1/*`, `/api/openapi.json`에 한해 `Access-Control-Allow-Origin: *`로 모든 origin을 허용하고, 실제 보안은 `X-API-Key` 검증이 담당한다. OPTIONS 프리플라이트는 `isPublicApiPath()`를 통과한 경로에서만 204로 응답하고 그 외 경로는 405를 반환한다.
+
+### Path Alias
+
+`@/` → `src/` (tsconfig paths). shadcn/ui의 utils 경로는 기본값 `@/lib/utils`가 아니라 **`@/libs/utils`**다 — 새 shadcn 컴포넌트 추가 후 생성된 import 경로를 확인해서 고쳐야 한다.
+
+## Supabase 스키마
+
+로컬 CLI 마이그레이션은 쓰지 않는다. `supabase/migrations/`에 DDL을 정의해두고 Supabase 대시보드 SQL Editor에서 직접 실행한다.
+
+| 테이블                        | 관리 페이지          | 비고                                                                                                                                                                                   |
+| ----------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`                    | `/users`, `/profile` | `handle_new_user()` 트리거로 가입 시 자동 생성. 기본 `role='user'` — 관리자 계정은 수동으로 `'admin'` 변경 필요. RLS 필수(본인 행만 조회/수정, `role` 컬럼은 `WITH CHECK`로 변경 차단) |
+| `statkit_posts`               | `/blog`              | 블로그 글                                                                                                                                                                              |
+| `statkit_products`            | `/products`          | 상품                                                                                                                                                                                   |
+| `statkit_portfolios`          | `/portfolio`         | 포트폴리오 (위 스키마 드리프트 참고)                                                                                                                                                   |
+| `orders`                      | `/orders`            | 주문                                                                                                                                                                                   |
+| `quote_submissions`           | `/quotes`            | 견적 문의                                                                                                                                                                              |
+| `statkit_content_api_configs` | `/settings`          | 리소스별 REST API 노출 설정                                                                                                                                                            |
+
+신규 콘텐츠 테이블은 `statkit_` 접두사 명명 규칙(`002_statkit_prefix_tables.sql`에서 도입)을 따른다.
+
+## 상세 문서
+
+`.claude/memory/`에 도메인별 상세 문서가 있다. 단, `architecture.md`, `project-overview.md`, `conversation-insights.md`는 Recoil 제거(react-query 전환) 이전 기준으로 작성되어 **Recoil/AuthProvider 관련 서술이 이 파일의 "인증" 섹션과 어긋난다** — 인증·상태 관리는 이 CLAUDE.md를 우선한다. 나머지 주제(다크 모드 규칙, 사이드바 패턴, isMock 예외 케이스 등)는 여전히 유효하다.
+
+| 주제                                                      | 파일                                                                                                                                                                                   |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase 쿼리 작성 규칙 상세                              | [`.claude/memory/data-access-rules.md`](.claude/memory/data-access-rules.md)                                                                                                           |
+| isMock 패턴 · 다크 모드 · 사이드바 · 미들웨어 라우팅 상세 | [`.claude/memory/conversation-insights.md`](.claude/memory/conversation-insights.md)                                                                                                   |
+| Supabase 테이블 전체 DDL                                  | [`.claude/memory/supabase_schema.md`](.claude/memory/supabase_schema.md)                                                                                                               |
+| 코드 리뷰 피드백 (admin client 사용 기준 · upsert 배치)   | [`.claude/memory/feedback_admin_client_usage.md`](.claude/memory/feedback_admin_client_usage.md), [`.claude/memory/feedback_upsert_batch.md`](.claude/memory/feedback_upsert_batch.md) |

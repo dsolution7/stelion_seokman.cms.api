@@ -83,9 +83,6 @@ out
 dist
 .output
 
-# NitroJS
-.nitro/
-
 # Gatsby files
 .cache/
 # Comment in the public line in if your project uses Gatsby and not Next.js
@@ -125,7 +122,7 @@ dist
 # TernJS port file
 .tern-port
 
-# Stores Visual Studio Code versions used for testing Visual Studio Code extensions
+# Stores VSCode versions used for testing VSCode extensions
 .vscode-test
 
 # pnpm
@@ -145,13 +142,15 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 
-# Astro generated types
-.astro/
+#ETC
+.DS_Store
 
-# Turbo Repo (https://turborepo.dev/)
-.turbo
+# Supabase CLI temporary files
+supabase/.temp/
+supabase/.branches/
 
-# Nx (https://nx.dev/)
-.nx/cache
-.nx/workspace-data
-.nx/migrate-runs
+# 실제 데이터 백업 파일 — 개인정보 포함, git 제외
+supabase/backups/
+
+# shrimp-task-manager MCP 태스크 데이터 (개인 작업 로그, 팀 공유 불필요)
+.shrimp_data/
