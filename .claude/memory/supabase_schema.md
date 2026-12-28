@@ -9,6 +9,8 @@ DDL 원본은 `supabase/migrations/001_initial_schema.sql`, `002_statkit_prefix_
 
 ## 테이블 ↔ resource_slug ↔ 관리 페이지
 
+> **정정(2026-12-28)**: 004 실행으로 `orders`·`quote_submissions`·`statkit_products`·`statkit_portfolios`·`portfolios`와 해당 `content_api_configs` 행(products/portfolio/orders/quotes)이 삭제되었고 사이드바·페이지·쿼리도 제거됐다. 아래 표의 해당 행은 이력이다. 현재 유지: `profiles`, `statkit_posts`, `statkit_content_api_configs`, 폼 테이블 `stelion_forms`·`stelion_form_responses`(003) → [[project-forms-api]].
+
 | resource_slug | 실제 테이블                             | 경로         | 정의 위치 |
 | ------------- | --------------------------------------- | ------------ | --------- |
 | blog          | `statkit_posts`                         | `/blog`      | 002       |
@@ -25,7 +27,7 @@ DDL 원본은 `supabase/migrations/001_initial_schema.sql`, `002_statkit_prefix_
 
 - **스키마 드리프트**: `statkit_portfolios`는 `portfolios.admin.ts` 코드에만 나오고 `supabase/migrations/`에는 정의가 없다(실제 DB에 있는지 대시보드 확인 필요). 또 002 시드의 `portfolio` 행 `table_name`이 `portfolios`(접두사 없음)인데 관리자 CRUD는 `statkit_portfolios`를 쓴다. `is_enabled=false`라 지금은 무해하지만 활성화 전에 `table_name`을 맞출 것. (CLAUDE.md에도 기록됨)
 - **profiles.role 기본값**: 001의 DDL은 `default 'admin'`이다(CLAUDE.md도 2026-12-28 이 사실로 정정됨). 실제 DB 값은 대시보드에서 확인할 것 — 기본이 `admin`이면 신규 가입자가 관리자가 되므로 보안 문제다.
-- **role 셀프 승격 가능성**: 001의 `Users can update own profile` 정책은 `auth.uid() = id`뿐이라 `role` 변경을 막지 못한다. 기본값을 `client`로 바꾸고 role 변경을 막는 보정은 `003_stelion_forms.sql`에 들어 있으나 **미실행**이다 → [[project-003-forms-migration]].
+- **role 셀프 승격 가능성**: 001의 `Users can update own profile` 정책은 `auth.uid() = id`뿐이라 `role` 변경을 막지 못한다. 기본값을 `client`로 바꾸고 role 변경을 막는 보정은 `003_stelion_forms.sql`에 들어 있으나 2026-12-28 실행됨(검증 결과는 사용자 미확인) → [[project-003-forms-migration]].
 - **삭제된 `posts` 테이블을 쓰는 쿼리**: 002가 `posts`를 DROP했는데 `queries/posts.ts`·`posts.server.ts`는 아직 `.from('posts')`를 조회한다(2026-12-28 확인). 호출 경로가 살아 있으면 런타임 오류다.
 - **`news` 잔존**: 002는 `posts`만 DROP하고 001의 `news`는 건드리지 않으며 `statkit_posts`로 데이터도 옮기지 않는다. 기존 DB에는 `news`가 남아 있을 수 있다.
 - **관리자 판별**: JWT `role` 클레임은 Supabase가 항상 `authenticated`를 반환해 쓸 수 없다. `profiles.role = 'admin'` 조회로 판별한다(001의 `quote_submissions` 정책 참고).

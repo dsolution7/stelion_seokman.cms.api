@@ -1,17 +1,21 @@
 ---
 name: project-003-forms-migration
-description: 003_stelion_forms.sql은 2026-12-28 커밋만 됨(미실행) — 공유 Supabase에서 실행 금지, 실행 전 보완할 Major 이슈 목록
+description: 003_stelion_forms.sql은 2026-12-28 사용자가 DB에 실행함(멱등 버전으로 재실행) — 현재 상태, 미확인 검증 항목, 공유 Supabase 경고
 metadata:
   type: project
 ---
 
-`supabase/migrations/003_stelion_forms.sql`(폼 빌더: `stelion_forms`·`stelion_form_responses`·`submit_form_response` RPC·Storage 버킷)은 2026-12-28 `eaf0545`로 **커밋만** 되었고 어느 DB에도 실행되지 않았다. 파일은 이 세션에서 Claude가 쓴 게 아니라 사용자 쪽에서 만들어 둔 것이며, 머리말의 "⚠️ 실행 전 주의" 블록만 리뷰 후 추가했다.
+`supabase/migrations/003_stelion_forms.sql`(폼 빌더: `stelion_forms`·`stelion_form_responses`·`submit_form_response` RPC·Storage 버킷 `form-assets`/`form-uploads`)은 **2026-12-28에 사용자가 실행했다.** 처음 실행은 `42710: trigger "stelion_forms_updated_at" already exists`로 중간에 실패했고(이전 시도의 잔재), 이후 `2f5a880`에서 멱등(`drop trigger/policy if exists` 후 생성)으로 고친 버전을 사용자가 "다시 실행했어"라고 확인했다. 트랜잭션은 쓰지 않는다. 004(orders·quote_submissions·products·portfolios 삭제)도 실행 완료.
 
-supabase-db-architect 리뷰(2026-12-28) 결론:
-- **Critical**: statkit과 공유 중인 프로젝트 `lrqqxzlxuilwfumitwmc`에서 실행하면 statkit의 profiles role 기본값·insert 정책·`statkit_*` 정책이 바뀌고 `is_admin()`을 덮어쓸 수 있다. 실행 후 첫 admin은 수동 승격해야 한다.
-- **Major (실행 전 보완)**: profiles에 컬럼 단위 update grant 필요 / 비멱등(trigger·policy `if exists` 없음, 트랜잭션 없음) / 가입만 하면 `client`가 폼 생성 가능 / RPC가 `p_answers` NULL을 통과시킴(`jsonb_typeof(NULL) <> 'array'`는 NULL → if 미진입, 컬럼 not null이 최후 방어) · 크기 제한·필드 검증 없음 / 스팸·rate limit 없음, `for update`로 제출 직렬화 / 익명 업로드 남용 가능.
-- **Minor**: cascade 삭제, 공개 select 전체 컬럼 노출, 한글 storage key, PII 보존 정책.
+현재 파일의 보안 결정(리뷰 3회 끝에 APPROVED):
+- RPC `submit_form_response`는 **service_role 전용**: `revoke ... from public, anon, authenticated` 후 `grant ... to service_role`. 제출은 `/api/v1/forms/slug/{slug}/submit` → `buildAnswers` 검증 → admin 클라이언트 RPC 호출로만 일어난다.
+- `p_answers` NULL 체크, 100개·100000바이트 제한을 RPC에 추가.
+- `stelion_forms_owner_all`(클라이언트 직접 쓰기)·`form_uploads_anon_insert` 정책은 두지 않고 이전 버전 정책은 drop으로 정리. `form_assets_owner_*`에 `is_admin()` 추가.
+- 003이 `profiles.role` 기본값을 `client`로, role 셀프 변경을 막는 update/insert 정책으로 바꾼다.
 
-**Why:** 003 머리말은 "스텔리온 전용 Supabase 프로젝트"를 전제하지만 DB 분리는 아직 결정되지 않았다([[project-statkit-fork-followups]]). 마이그레이션은 SQL Editor 수동 실행뿐이라 사람이 막는 것 외에 안전장치가 없다.
+**Why:** 함정은 Supabase가 public 스키마 함수에 anon/authenticated 직접 grant를 기본 부여한다는 점이다. `revoke from public`만으로는 anon이 `/rpc`로 호출해 API 키 검증을 우회할 수 있다.
 
-**How to apply:** 003 실행·수정 요청이 오면 먼저 대상 프로젝트가 전용인지 확인하고, Major 항목을 supabase-db-architect로 보완한 뒤 실행을 안내한다. 실행되면 [[supabase-schema]]의 role 기본값·셀프 승격 항목을 갱신한다.
+**How to apply:**
+- 아직 사용자가 결과를 알려주지 않은 검증 3가지: RPC grantee에 anon/authenticated/PUBLIC 없음, `pg_policies`에 구 정책 잔존 없음, `form-uploads` 버킷이 `public=false`. 이상이 나오면 003에 정리 SQL을 추가한다.
+- 첫 관리자 승격(`update public.profiles set role='admin' where email=...`)과 `.env.local`의 `STELION_OWNER_ID` 설정은 사용자 확인 전이다.
+- 003 헤더의 "공유 Supabase 프로젝트 `lrqqxzlxuilwfumitwmc`에서 실행 금지" 경고는 유지. 사용자가 실제로 어느 프로젝트에 실행했는지는 확인한 적 없다 → [[project-statkit-fork-followups]]. 폼 API 구조는 [[project-forms-api]].

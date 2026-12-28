@@ -11,6 +11,8 @@ originSessionId: 99b10be6-3c7d-44b2-a7e1-949699fac39c
 
 > **정정(2026-12-28)**: 아래 표의 테이블명(`news`·`products` 등)은 002 이전 기준이다. 현재 매핑은 [[supabase-schema]]를 본다. 또 동적 핸들러의 읽기는 anon이 아니라 service_role(`createAdminClient`)이다 — 같은 파일의 주의점 참고.
 
+> **정정(2026-12-28)**: products/portfolio/orders/quotes 리소스는 004로 삭제됐다. 폼 API는 이 동적 핸들러가 아니라 전용 라우트 `/api/v1/forms/*`다 → [[project-forms-api]].
+
 ## 핵심 파일 구조
 
 ```
